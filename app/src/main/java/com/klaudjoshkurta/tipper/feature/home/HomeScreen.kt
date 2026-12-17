@@ -1,4 +1,4 @@
-package com.klaudjoshkurta.tipper.ui
+package com.klaudjoshkurta.tipper.feature.home
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -36,13 +36,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
@@ -60,73 +56,49 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.klaudjoshkurta.tipper.R
-import com.klaudjoshkurta.tipper.calculator.MaxSplitCount
-import com.klaudjoshkurta.tipper.calculator.MinSplitCount
-import com.klaudjoshkurta.tipper.calculator.PresetTipPercentages
-import com.klaudjoshkurta.tipper.calculator.TipCalculationResult
-import com.klaudjoshkurta.tipper.calculator.TipCalculatorState
-import com.klaudjoshkurta.tipper.calculator.formatCurrency
-import com.klaudjoshkurta.tipper.calculator.formatTipPercent
-import com.klaudjoshkurta.tipper.calculator.sanitizeBillInput
-import com.klaudjoshkurta.tipper.calculator.sanitizeTipPercentInput
-import com.klaudjoshkurta.tipper.ui.components.NeoBrutalButton
-import com.klaudjoshkurta.tipper.ui.components.NeoBrutalCard
-import com.klaudjoshkurta.tipper.ui.components.NeoBrutalIconBox
-import com.klaudjoshkurta.tipper.ui.components.NeoBrutalSwitch
-import com.klaudjoshkurta.tipper.ui.theme.TipperTheme
-import com.klaudjoshkurta.tipper.ui.theme.TipperThemeTokens
+import com.klaudjoshkurta.tipper.core.ui.components.NeoBrutalBadge
+import com.klaudjoshkurta.tipper.core.ui.components.NeoBrutalButton
+import com.klaudjoshkurta.tipper.core.ui.components.NeoBrutalCard
+import com.klaudjoshkurta.tipper.core.ui.components.NeoBrutalIconBox
+import com.klaudjoshkurta.tipper.core.ui.components.NeoBrutalSwitch
+import com.klaudjoshkurta.tipper.core.ui.format.formatCurrency
+import com.klaudjoshkurta.tipper.core.ui.format.formatTipPercent
+import com.klaudjoshkurta.tipper.core.ui.theme.TipperTheme
+import com.klaudjoshkurta.tipper.core.ui.theme.TipperThemeTokens
+import com.klaudjoshkurta.tipper.domain.model.TipCalculation
+import com.klaudjoshkurta.tipper.domain.model.TipConstants
+import com.klaudjoshkurta.tipper.domain.model.TipRecord
 
 @Composable
-fun TipCalculatorRoute(
-    modifier: Modifier = Modifier
+fun HomeRoute(
+    modifier: Modifier = Modifier,
+    viewModel: HomeViewModel = hiltViewModel()
 ) {
-    var state by rememberSaveable(stateSaver = TipCalculatorState.Saver) {
-        mutableStateOf(TipCalculatorState())
-    }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    TipCalculatorScreen(
-        state = state,
-        onBillInputChange = { raw ->
-            state = state.copy(billInput = sanitizeBillInput(raw))
-        },
-        onClearBillInput = {
-            state = state.copy(billInput = "")
-        },
-        onSelectPresetTip = { percent ->
-            state = state.copy(
-                selectedPresetPercent = percent,
-                isCustomTipSelected = false
-            )
-        },
-        onSelectCustomTip = {
-            state = state.copy(isCustomTipSelected = true)
-        },
-        onCustomTipInputChange = { raw ->
-            state = state.copy(
-                isCustomTipSelected = true,
-                customTipInput = sanitizeTipPercentInput(raw)
-            )
-        },
-        onDecrementSplit = {
-            state = state.copy(splitCount = (state.splitCount - 1).coerceAtLeast(MinSplitCount))
-        },
-        onIncrementSplit = {
-            state = state.copy(splitCount = (state.splitCount + 1).coerceAtMost(MaxSplitCount))
-        },
-        onRoundUpChange = { roundUp ->
-            state = state.copy(roundUpTip = roundUp)
-        },
-        onReset = {
-            state = TipCalculatorState()
-        },
+    HomeScreen(
+        uiState = uiState,
+        onBillInputChange = viewModel::onBillInputChange,
+        onClearBillInput = viewModel::onClearBillInput,
+        onSelectPresetTip = viewModel::onSelectPresetTip,
+        onSelectCustomTip = viewModel::onSelectCustomTip,
+        onCustomTipInputChange = viewModel::onCustomTipInputChange,
+        onDecrementSplit = viewModel::onDecrementSplit,
+        onIncrementSplit = viewModel::onIncrementSplit,
+        onRoundUpChange = viewModel::onRoundUpChange,
+        onSaveCalculation = viewModel::onSaveCalculation,
+        onDeleteTipRecord = viewModel::onDeleteTipRecord,
+        onReset = viewModel::onReset,
         modifier = modifier
     )
 }
 
 @Composable
-fun TipCalculatorScreen(
-    state: TipCalculatorState,
+fun HomeScreen(
+    uiState: HomeUiState,
     onBillInputChange: (String) -> Unit,
     onClearBillInput: () -> Unit,
     onSelectPresetTip: (Int) -> Unit,
@@ -135,13 +107,14 @@ fun TipCalculatorScreen(
     onDecrementSplit: () -> Unit,
     onIncrementSplit: () -> Unit,
     onRoundUpChange: (Boolean) -> Unit,
+    onSaveCalculation: () -> Unit,
+    onDeleteTipRecord: (Long) -> Unit,
     onReset: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = TipperThemeTokens.colors
     val focusManager = LocalFocusManager.current
     val scrollState = rememberScrollState()
-    val result = state.calculation
 
     Box(
         modifier = modifier
@@ -160,8 +133,8 @@ fun TipCalculatorScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            TipperHeader(
-                canReset = state.canReset,
+            HomeHeader(
+                canReset = uiState.canReset,
                 onReset = {
                     focusManager.clearFocus()
                     onReset()
@@ -169,22 +142,22 @@ fun TipCalculatorScreen(
             )
 
             TipSummaryCard(
-                result = result,
-                splitCount = state.splitCount
+                result = uiState.calculation,
+                splitCount = uiState.splitCount
             )
 
             BillAmountCard(
-                billInput = state.billInput,
+                billInput = uiState.billInput,
                 onBillInputChange = onBillInputChange,
                 onClearBillInput = onClearBillInput,
                 onDone = { focusManager.clearFocus() }
             )
 
             TipPercentageCard(
-                selectedPresetPercent = state.selectedPresetPercent,
-                isCustomTipSelected = state.isCustomTipSelected,
-                customTipInput = state.customTipInput,
-                activeTipPercent = state.activeTipPercent,
+                selectedPresetPercent = uiState.selectedPresetPercent,
+                isCustomTipSelected = uiState.isCustomTipSelected,
+                customTipInput = uiState.customTipInput,
+                activeTipPercent = uiState.activeTipPercent,
                 onSelectPresetTip = { percent ->
                     focusManager.clearFocus()
                     onSelectPresetTip(percent)
@@ -195,23 +168,64 @@ fun TipCalculatorScreen(
             )
 
             SplitBillCard(
-                splitCount = state.splitCount,
+                splitCount = uiState.splitCount,
                 onDecrement = onDecrementSplit,
                 onIncrement = onIncrementSplit
             )
 
             RoundUpCard(
-                roundUpTip = state.roundUpTip,
+                roundUpTip = uiState.roundUpTip,
                 onRoundUpChange = onRoundUpChange
             )
 
-            Spacer(modifier = Modifier.height(4.dp))
+            NeoBrutalButton(
+                onClick = {
+                    focusManager.clearFocus()
+                    onSaveCalculation()
+                },
+                enabled = uiState.canSave,
+                containerColor = if (uiState.justSaved) colors.yellow else colors.mint,
+                contentColor = colors.onAccent,
+                shadowOffset = 4.dp,
+                cornerRadius = 10.dp,
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 13.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_bookmark_simple),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        text = stringResource(
+                            if (uiState.justSaved) {
+                                R.string.action_saved_calculation
+                            } else {
+                                R.string.action_save_calculation
+                            }
+                        ),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Black
+                    )
+                }
+            }
+
+            RecentTipsCard(
+                recentTips = uiState.recentTips,
+                onDeleteTipRecord = onDeleteTipRecord
+            )
+
+            Spacer(modifier = Modifier.height(6.dp))
         }
     }
 }
 
 @Composable
-private fun TipperHeader(
+private fun HomeHeader(
     canReset: Boolean,
     onReset: () -> Unit
 ) {
@@ -275,7 +289,7 @@ private fun TipperHeader(
 
 @Composable
 private fun TipSummaryCard(
-    result: TipCalculationResult,
+    result: TipCalculation,
     splitCount: Int
 ) {
     val colors = TipperThemeTokens.colors
@@ -326,13 +340,13 @@ private fun TipSummaryCard(
 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (isSplit) {
-                        SummaryBadge(
+                        NeoBrutalBadge(
                             text = stringResource(R.string.badge_split_count, splitCount),
                             containerColor = colors.sky
                         )
                     }
                     if (result.wasRoundedUp) {
-                        SummaryBadge(
+                        NeoBrutalBadge(
                             text = stringResource(R.string.badge_rounded_up),
                             containerColor = colors.mint
                         )
@@ -398,27 +412,6 @@ private fun TipSummaryCard(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun SummaryBadge(
-    text: String,
-    containerColor: Color,
-    modifier: Modifier = Modifier
-) {
-    val colors = TipperThemeTokens.colors
-    Box(
-        modifier = modifier
-            .background(color = containerColor, shape = RoundedCornerShape(6.dp))
-            .border(width = 2.dp, color = colors.border, shape = RoundedCornerShape(6.dp))
-            .padding(horizontal = 8.dp, vertical = 2.dp)
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.onAccent
-        )
     }
 }
 
@@ -568,8 +561,8 @@ private fun TipPercentageCard(
     onDone: () -> Unit
 ) {
     val colors = TipperThemeTokens.colors
-    val firstRowPresets = PresetTipPercentages.take(3)
-    val secondRowPresets = PresetTipPercentages.drop(3)
+    val firstRowPresets = TipConstants.PresetPercentages.take(3)
+    val secondRowPresets = TipConstants.PresetPercentages.drop(3)
     val activePercentFormatted = formatTipPercent(activeTipPercent)
 
     NeoBrutalCard(
@@ -602,7 +595,7 @@ private fun TipPercentageCard(
                     )
                 }
 
-                SummaryBadge(
+                NeoBrutalBadge(
                     text = activePercentFormatted,
                     containerColor = if (isCustomTipSelected) colors.coral else colors.yellow,
                     modifier = Modifier.clearAndSetSemantics {
@@ -782,7 +775,7 @@ private fun SplitBillCard(
             ) {
                 NeoBrutalButton(
                     onClick = onDecrement,
-                    enabled = splitCount > MinSplitCount,
+                    enabled = splitCount > TipConstants.MinSplitCount,
                     containerColor = colors.canvas,
                     contentColor = colors.ink,
                     shadowOffset = 3.dp,
@@ -812,7 +805,7 @@ private fun SplitBillCard(
 
                 NeoBrutalButton(
                     onClick = onIncrement,
-                    enabled = splitCount < MaxSplitCount,
+                    enabled = splitCount < TipConstants.MaxSplitCount,
                     containerColor = colors.sky,
                     contentColor = colors.onAccent,
                     shadowOffset = 3.dp,
@@ -882,16 +875,172 @@ private fun RoundUpCard(
     }
 }
 
-@Preview(name = "Light - Populated Split & Round Up", showSystemUi = true)
 @Composable
-private fun TipCalculatorScreenPopulatedPreview() {
+private fun RecentTipsCard(
+    recentTips: List<TipRecord>,
+    onDeleteTipRecord: (Long) -> Unit
+) {
+    val colors = TipperThemeTokens.colors
+
+    NeoBrutalCard(
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    NeoBrutalIconBox(
+                        iconRes = R.drawable.ic_clock_counter_clockwise,
+                        contentDescription = null,
+                        containerColor = colors.yellow,
+                        boxSize = 32.dp,
+                        iconSize = 18.dp
+                    )
+                    Text(
+                        text = stringResource(R.string.section_recent_tips),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.ink
+                    )
+                }
+
+                if (recentTips.isNotEmpty()) {
+                    NeoBrutalBadge(
+                        text = recentTips.size.toString(),
+                        containerColor = colors.sky
+                    )
+                }
+            }
+
+            if (recentTips.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.recent_tips_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.inkMuted
+                )
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    recentTips.forEach { record ->
+                        RecentTipRow(
+                            record = record,
+                            onDelete = { onDeleteTipRecord(record.id) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecentTipRow(
+    record: TipRecord,
+    onDelete: () -> Unit
+) {
+    val colors = TipperThemeTokens.colors
+    val rowShape = RoundedCornerShape(8.dp)
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(color = colors.canvas, shape = rowShape)
+            .border(width = 2.dp, color = colors.border, shape = rowShape)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = formatCurrency(record.totalAmount),
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.ink
+            )
+            Text(
+                text = if (record.splitCount > 1) {
+                    stringResource(
+                        R.string.recent_tip_detail_split,
+                        formatCurrency(record.billAmount),
+                        formatTipPercent(record.tipPercent),
+                        record.splitCount,
+                        formatCurrency(record.totalPerPerson)
+                    )
+                } else {
+                    stringResource(
+                        R.string.recent_tip_detail_single,
+                        formatCurrency(record.billAmount),
+                        formatCurrency(record.tipAmount),
+                        formatTipPercent(record.tipPercent)
+                    )
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.inkMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        Spacer(modifier = Modifier.width(8.dp))
+
+        NeoBrutalButton(
+            onClick = onDelete,
+            containerColor = colors.coral,
+            contentColor = colors.onAccent,
+            shadowOffset = 2.dp,
+            contentPadding = PaddingValues(0.dp),
+            modifier = Modifier.size(40.dp)
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_trash),
+                contentDescription = stringResource(R.string.delete_tip_record),
+                modifier = Modifier.size(16.dp)
+            )
+        }
+    }
+}
+
+@Preview(name = "Home - Light Populated & History", showSystemUi = true)
+@Composable
+private fun HomeScreenPopulatedPreview() {
     TipperTheme(darkTheme = false) {
-        TipCalculatorScreen(
-            state = TipCalculatorState(
+        HomeScreen(
+            uiState = HomeUiState(
                 billInput = "128.45",
                 selectedPresetPercent = 18,
                 splitCount = 4,
-                roundUpTip = true
+                roundUpTip = true,
+                calculation = TipCalculation(
+                    billAmount = 128.45,
+                    tipPercent = 18.0,
+                    tipAmount = 24.0,
+                    totalAmount = 152.45,
+                    splitCount = 4,
+                    tipPerPerson = 6.0,
+                    totalPerPerson = 38.11,
+                    wasRoundedUp = true
+                ),
+                recentTips = listOf(
+                    TipRecord(
+                        id = 1L,
+                        billAmount = 85.50,
+                        tipPercent = 20.0,
+                        tipAmount = 17.10,
+                        totalAmount = 102.60,
+                        splitCount = 2,
+                        roundUpTip = false,
+                        createdAtMillis = 1L
+                    )
+                )
             ),
             onBillInputChange = {},
             onClearBillInput = {},
@@ -901,46 +1050,32 @@ private fun TipCalculatorScreenPopulatedPreview() {
             onDecrementSplit = {},
             onIncrementSplit = {},
             onRoundUpChange = {},
+            onSaveCalculation = {},
+            onDeleteTipRecord = {},
             onReset = {}
         )
     }
 }
 
-@Preview(name = "Light - Custom Tip Single Bill", showSystemUi = true)
+@Preview(name = "Home - Dark Mode", showSystemUi = true)
 @Composable
-private fun TipCalculatorScreenCustomTipPreview() {
-    TipperTheme(darkTheme = false) {
-        TipCalculatorScreen(
-            state = TipCalculatorState(
-                billInput = "64.00",
-                isCustomTipSelected = true,
-                customTipInput = "22.5",
-                splitCount = 1,
-                roundUpTip = false
-            ),
-            onBillInputChange = {},
-            onClearBillInput = {},
-            onSelectPresetTip = {},
-            onSelectCustomTip = {},
-            onCustomTipInputChange = {},
-            onDecrementSplit = {},
-            onIncrementSplit = {},
-            onRoundUpChange = {},
-            onReset = {}
-        )
-    }
-}
-
-@Preview(name = "Dark - Populated", showSystemUi = true)
-@Composable
-private fun TipCalculatorScreenDarkPreview() {
+private fun HomeScreenDarkPreview() {
     TipperTheme(darkTheme = true) {
-        TipCalculatorScreen(
-            state = TipCalculatorState(
+        HomeScreen(
+            uiState = HomeUiState(
                 billInput = "85.50",
                 selectedPresetPercent = 20,
                 splitCount = 2,
-                roundUpTip = false
+                calculation = TipCalculation(
+                    billAmount = 85.50,
+                    tipPercent = 20.0,
+                    tipAmount = 17.10,
+                    totalAmount = 102.60,
+                    splitCount = 2,
+                    tipPerPerson = 8.55,
+                    totalPerPerson = 51.30,
+                    wasRoundedUp = false
+                )
             ),
             onBillInputChange = {},
             onClearBillInput = {},
@@ -950,6 +1085,8 @@ private fun TipCalculatorScreenDarkPreview() {
             onDecrementSplit = {},
             onIncrementSplit = {},
             onRoundUpChange = {},
+            onSaveCalculation = {},
+            onDeleteTipRecord = {},
             onReset = {}
         )
     }

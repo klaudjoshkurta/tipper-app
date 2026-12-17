@@ -1,8 +1,24 @@
 <resources>
     <string name="app_name">Tipper</string>
     <string name="header_title">TIPPER</string>
-    <string name="header_badge">TIP CALC</string>
+    <string name="header_badge">HOME</string>
     <string name="reset_calculator">Reset calculator</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_welcome_badge">WELCOME</string>
+    <string name="onboarding_hero_eyebrow">FAST • BOLD • ACCURATE</string>
+    <string name="onboarding_hero_title">Split bills.\nTip with zero\nmental math.</string>
+    <string name="onboarding_hero_subtitle">Instant tip breakdowns, group splits, and saved receipt history stored locally on your device.</string>
+    <string name="onboarding_feature_math_title">Instant Tip Math</string>
+    <string name="onboarding_feature_math_subtitle">Preset or custom rates with one-tap round up</string>
+    <string name="onboarding_feature_split_title">Group Bill Split</string>
+    <string name="onboarding_feature_split_subtitle">Divide any check evenly up to 99 people</string>
+    <string name="onboarding_feature_history_title">Saved Locally</string>
+    <string name="onboarding_feature_history_subtitle">Bookmark tip calculations offline with Room</string>
+    <string name="onboarding_default_tip_label">PICK YOUR DEFAULT TIP</string>
+    <string name="onboarding_cta_start">GET STARTED</string>
+
+    <!-- Home Calculator -->
     <string name="summary_total_to_pay">TOTAL TO PAY</string>
     <string name="summary_per_person">PER PERSON</string>
     <string name="summary_bill">BILL</string>
@@ -25,4 +41,11 @@
     <string name="increase_split">Increase split count</string>
     <string name="section_round_up">ROUND UP TIP</string>
     <string name="round_up_subtitle">Round tip up to nearest dollar</string>
+    <string name="action_save_calculation">SAVE CALCULATION</string>
+    <string name="action_saved_calculation">SAVED TO HISTORY</string>
+    <string name="section_recent_tips">RECENT TIPS</string>
+    <string name="recent_tips_empty">No saved tips yet. Enter a bill and tap Save to keep a local history.</string>
+    <string name="recent_tip_detail_single">Bill %1$s • Tip %2$s (%3$s)</string>
+    <string name="recent_tip_detail_split">Bill %1$s • Tip %2$s • ÷ %3$d (%4$s ea)</string>
+    <string name="delete_tip_record">Delete saved tip</string>
 </resources>

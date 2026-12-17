@@ -1,4 +1,4 @@
-package com.klaudjoshkurta.tipper.ui.components
+package com.klaudjoshkurta.tipper.core.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
@@ -22,6 +22,8 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -38,7 +40,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.klaudjoshkurta.tipper.ui.theme.TipperThemeTokens
+import com.klaudjoshkurta.tipper.core.ui.theme.TipperThemeTokens
 
 @Composable
 fun NeoBrutalCard(
@@ -181,6 +183,27 @@ fun NeoBrutalIconBox(
             contentDescription = contentDescription,
             tint = iconTint,
             modifier = Modifier.size(iconSize)
+        )
+    }
+}
+
+@Composable
+fun NeoBrutalBadge(
+    text: String,
+    containerColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val colors = TipperThemeTokens.colors
+    Box(
+        modifier = modifier
+            .background(color = containerColor, shape = RoundedCornerShape(6.dp))
+            .border(width = 2.dp, color = colors.border, shape = RoundedCornerShape(6.dp))
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.onAccent
         )
     }
 }
