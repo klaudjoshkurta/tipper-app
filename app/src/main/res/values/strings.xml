@@ -1,0 +1,28 @@
+<resources>
+    <string name="app_name">Tipper</string>
+    <string name="header_title">TIPPER</string>
+    <string name="header_badge">TIP CALC</string>
+    <string name="reset_calculator">Reset calculator</string>
+    <string name="summary_total_to_pay">TOTAL TO PAY</string>
+    <string name="summary_per_person">PER PERSON</string>
+    <string name="summary_bill">BILL</string>
+    <string name="summary_tip_format">TIP (%1$s)</string>
+    <string name="summary_tip_per_person">TIP / PERSON</string>
+    <string name="summary_total_tip">TOTAL TIP</string>
+    <string name="summary_total_bill">TOTAL BILL</string>
+    <string name="badge_rounded_up">ROUNDED UP</string>
+    <string name="badge_split_count">÷ %1$d</string>
+    <string name="section_bill_amount">BILL AMOUNT</string>
+    <string name="bill_placeholder">0.00</string>
+    <string name="clear_bill_amount">Clear bill amount</string>
+    <string name="section_tip_percentage">TIP PERCENTAGE</string>
+    <string name="tip_custom">CUSTOM</string>
+    <string name="custom_tip_placeholder">Custom % (0–100)</string>
+    <string name="section_split_bill">SPLIT BILL</string>
+    <string name="split_single_person">1 person</string>
+    <string name="split_multiple_people">%1$d people</string>
+    <string name="decrease_split">Decrease split count</string>
+    <string name="increase_split">Increase split count</string>
+    <string name="section_round_up">ROUND UP TIP</string>
+    <string name="round_up_subtitle">Round tip up to nearest dollar</string>
+</resources>
